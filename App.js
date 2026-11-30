@@ -57,6 +57,8 @@ import { API_CONFIG } from "./api";
 
 import "./hooks/axiosInterceptor";
 import AppAlert from "./navigation/AppAlert";
+import InAppPopup from "./navigation/InAppPopup";
+import { navigationRef } from "./navigation/navigationRef";
 
 const queryClient = new QueryClient();
 const Stack = createNativeStackNavigator();
@@ -194,7 +196,7 @@ export const NavigationScreen = () => {
   );
 
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef}>
       <AppNotification />
       <AppAlert />
       {forceUpdate ? (
@@ -202,6 +204,7 @@ export const NavigationScreen = () => {
       ) : (
         <>{userDatav2?.data?.token ? <MainScreen /> : <StartScreen />}</>
       )}
+      {!forceUpdate && userDatav2?.data?.token ? <InAppPopup /> : null}
     </NavigationContainer>
   );
 };
