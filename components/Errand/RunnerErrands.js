@@ -108,14 +108,23 @@ const RunnerDetail = ({ errand, mode, onBack }) => {
   // create-guest FAB); the confirm alert still shows what they'll earn.
   const showAcceptFab = !isMine && errand.status === "pending";
 
+  // Every next step is the same round floating button as Accept (no wide
+  // footer bar hiding behind the tab bar). Icon-only, so each one confirms.
+  const confirm = (title, message, okText, onOk) =>
+    Alert.alert(title, message, [{ text: "Not yet", style: "cancel" }, { text: okText, onPress: onOk }]);
+
   let primary = null;
-  if (isMine && errand.status === "assigned") primary = <PrimaryButton label={errand.type === "shopping" ? "Start: heading to the shop" : "Start: heading to pickup"} onPress={() => run("/start")} loading={action.isPending} />;
-  if (isMine && errand.status === "en_route") {
-    if (errand.type === "pickup") primary = <PrimaryButton label="I've collected the item" icon="package-variant" onPress={() => run("/pickup")} loading={action.isPending} />;
-    else if (["not_required", "approved"].includes(purchaseStatus)) primary = <PrimaryButton label="I have the items" icon="package-variant" onPress={() => run("/pickup")} loading={action.isPending} />;
-    else if (!purchaseStatus && !showPurchase) primary = <PrimaryButton label="Submit receipt & total" icon="receipt" onPress={() => setShowPurchase(true)} />;
+  if (showAcceptFab) primary = { icon: "check", label: `Accept errand, earn ${earning(errand)}`, onPress: accept };
+  if (isMine && errand.status === "assigned") {
+    const label = errand.type === "shopping" ? "heading to the shop" : "heading to pickup";
+    primary = { icon: "bike-fast", label: `Start: ${label}`, onPress: () => confirm("Start errand?", `Let the customer know you're ${label}.`, "Start", () => run("/start")) };
   }
-  if (isMine && errand.status === "picked_up") primary = <PrimaryButton label="Mark as delivered" icon="home-import-outline" onPress={() => Alert.alert("Delivered?", "Only mark delivered once the customer has the items.", [{ text: "Not yet", style: "cancel" }, { text: "Delivered", onPress: () => run("/deliver") }])} loading={action.isPending} />;
+  if (isMine && errand.status === "en_route") {
+    if (errand.type === "pickup") primary = { icon: "package-variant", label: "I've collected the item", onPress: () => confirm("Collected the item?", "Only confirm once you have it with you.", "Collected", () => run("/pickup")) };
+    else if (["not_required", "approved"].includes(purchaseStatus)) primary = { icon: "package-variant", label: "I have the items", onPress: () => confirm("Got the items?", "Only confirm once you have everything with you.", "I have them", () => run("/pickup")) };
+    else if (!purchaseStatus && !showPurchase) primary = { icon: "receipt", label: "Submit receipt & total", onPress: () => setShowPurchase(true) };
+  }
+  if (isMine && errand.status === "picked_up") primary = { icon: "home-import-outline", label: "Mark as delivered", onPress: () => confirm("Delivered?", "Only mark delivered once the customer has the items.", "Delivered", () => run("/deliver")) };
 
   const steps = stepsFor(errand);
   const current = stepIndex(errand);
@@ -125,7 +134,7 @@ const RunnerDetail = ({ errand, mode, onBack }) => {
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <ScreenHeader title="Errand details" onBack={() => onBack()} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={[styles.detailContent, showAcceptFab && { paddingBottom: 200 }]} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.detailContent, primary && { paddingBottom: 200 }]} keyboardShouldPersistTaps="handled">
           <View style={styles.detailHero}>
             <Text style={[styles.detailTitle, { marginBottom: 4 }]}>{errand.title}</Text>
             <Text style={[styles.bodyCopy, { marginTop: 0, marginBottom: 12 }]}>{errand.clan?.name || "Outside estate"}</Text>
@@ -173,17 +182,16 @@ const RunnerDetail = ({ errand, mode, onBack }) => {
             <SecondaryButton label="Hand back this errand" icon="undo" danger disabled={action.isPending} onPress={() => Alert.alert("Hand it back?", "It goes back to the open list for another runner.", [{ text: "Keep it", style: "cancel" }, { text: "Hand back", style: "destructive", onPress: () => run("/release", () => onBack("available")) }])} />
           ) : null}
         </ScrollView>
-        {primary ? <View style={styles.footer}>{primary}</View> : null}
       </KeyboardAvoidingView>
-      {showAcceptFab ? (
+      {primary ? (
         <Pressable
           style={[styles.acceptFab, { bottom: insets.bottom + 110 }, action.isPending && styles.disabledButton]}
-          onPress={accept}
+          onPress={primary.onPress}
           disabled={action.isPending}
           accessibilityRole="button"
-          accessibilityLabel={`Accept errand, earn ${earning(errand)}`}
+          accessibilityLabel={primary.label}
         >
-          {action.isPending ? <ActivityIndicator color="#fff" /> : <MaterialCommunityIcons name="check" size={30} color="#FFFFFF" />}
+          {action.isPending ? <ActivityIndicator color="#fff" /> : <MaterialCommunityIcons name={primary.icon} size={30} color="#FFFFFF" />}
         </Pressable>
       ) : null}
     </View>
@@ -200,6 +208,7 @@ const RunnerErrands = () => {
   const availableList = available.data?.data?.errands || [];
   const myList = mine.data?.data?.errands || [];
   const active = mine.data?.data?.active;
+  const activeCount = mine.data?.data?.activeCount ?? (active ? 1 : 0);
   const e = earnings.data?.data;
   const insets = useSafeAreaInsets();
 
@@ -219,7 +228,7 @@ const RunnerErrands = () => {
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <View style={[styles.topBar, { borderBottomWidth: 0, paddingTop: insets.top + 8 }]}>
         <View style={styles.brandMark}><MaterialCommunityIcons name="bike-fast" size={21} color={GREEN} /></View>
-        <View style={{ flex: 1 }}><Text style={styles.topTitle}>Runner</Text><Text style={styles.topSubtitle}>{active ? "You have an errand in progress" : `${availableList.length} errand(s) open`}</Text></View>
+        <View style={{ flex: 1 }}><Text style={styles.topTitle}>Runner</Text><Text style={styles.topSubtitle}>{`${availableList.length} errand(s) open${activeCount ? ` · ${activeCount} in progress` : ""}`}</Text></View>
         <Pressable style={styles.refreshButton} onPress={refresh} accessibilityLabel="Refresh"><MaterialCommunityIcons name="refresh" size={20} color={INK} /></Pressable>
       </View>
       <View style={styles.tabs}>
@@ -232,10 +241,10 @@ const RunnerErrands = () => {
         {tab === "available" ? (
           available.isLoading ? <LoadingState label="Looking for errands…" /> : available.isError ? <ErrorState message={available.error?.message} onRetry={available.refetch} /> : (
             <>
-              {active ? (
-                <Pressable style={[styles.attentionCard, { flexDirection: "row", alignItems: "center", gap: 10 }]} onPress={() => setSelected({ id: active._id, mode: "mine" })}>
+              {activeCount ? (
+                <Pressable style={[styles.attentionCard, { flexDirection: "row", alignItems: "center", gap: 10 }]} onPress={() => setTab("mine")}>
                   <MaterialCommunityIcons name="progress-clock" size={22} color="#A45D00" />
-                  <Text style={[styles.detailAddress, { flex: 1 }]}>Finish "{active.title}" before taking another errand.</Text>
+                  <Text style={[styles.detailAddress, { flex: 1 }]}>You have {activeCount} errand{activeCount === 1 ? "" : "s"} in progress. You can still take more.</Text>
                   <MaterialCommunityIcons name="chevron-right" size={22} color="#A45D00" />
                 </Pressable>
               ) : null}
