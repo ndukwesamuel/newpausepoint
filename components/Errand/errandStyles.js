@@ -114,6 +114,12 @@ export const styles = StyleSheet.create({
   footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: Platform.OS === "ios" ? 18 : 12, backgroundColor: "#FFFFFF", borderTopWidth: 1, borderColor: "#EEF2EF", gap: 10 },
   secureNote: { color: MUTED, fontSize: 10, textAlign: "center" },
   detailContent: { padding: 20, paddingBottom: 48 },
+  // Floating round Accept button — matches the create-guest FAB (Guests.js)
+  acceptFab: {
+    position: "absolute", right: 24, width: 60, height: 60, borderRadius: 30,
+    backgroundColor: "#10B981", justifyContent: "center", alignItems: "center", zIndex: 10,
+    shadowColor: "#10B981", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 12, elevation: 8,
+  },
   detailHero: { backgroundColor: "#FFFFFF", borderRadius: 22, padding: 17, marginBottom: 12, borderWidth: 1, borderColor: "#EDF1EE" },
   detailHeroTop: { flexDirection: "row", alignItems: "center", gap: 11 },
   detailIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: "#EAF7F1", alignItems: "center", justifyContent: "center" },

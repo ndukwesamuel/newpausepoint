@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StatusBar, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image,KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StatusBar, Text, TextInput, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useFetchData_v2 } from "../../hooks/Requestv2";
@@ -87,6 +87,7 @@ const PurchaseForm = ({ errand, onDone }) => {
 
 const RunnerDetail = ({ errand, mode, onBack }) => {
   const action = useErrandAction();
+  const insets = useSafeAreaInsets();
   const [showPurchase, setShowPurchase] = useState(false);
   const isMine = mode === "mine";
   const purchaseStatus = errand.purchase?.approvalStatus;
@@ -103,8 +104,11 @@ const RunnerDetail = ({ errand, mode, onBack }) => {
       { text: "Accept", onPress: () => run("/accept", () => { Alert.alert("Errand accepted", "It's now in My errand."); onBack("mine"); }) },
     ]);
 
+  // Accept is a floating round button on the right (same style as the
+  // create-guest FAB); the confirm alert still shows what they'll earn.
+  const showAcceptFab = !isMine && errand.status === "pending";
+
   let primary = null;
-  if (!isMine && errand.status === "pending") primary = <PrimaryButton label={`Accept · earn ${earning(errand)}`} icon="check" onPress={accept} loading={action.isPending} />;
   if (isMine && errand.status === "assigned") primary = <PrimaryButton label={errand.type === "shopping" ? "Start: heading to the shop" : "Start: heading to pickup"} onPress={() => run("/start")} loading={action.isPending} />;
   if (isMine && errand.status === "en_route") {
     if (errand.type === "pickup") primary = <PrimaryButton label="I've collected the item" icon="package-variant" onPress={() => run("/pickup")} loading={action.isPending} />;
@@ -121,7 +125,7 @@ const RunnerDetail = ({ errand, mode, onBack }) => {
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <ScreenHeader title="Errand details" onBack={() => onBack()} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={styles.detailContent} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.detailContent, showAcceptFab && { paddingBottom: 200 }]} keyboardShouldPersistTaps="handled">
           <View style={styles.detailHero}>
             <Text style={[styles.detailTitle, { marginBottom: 4 }]}>{errand.title}</Text>
             <Text style={[styles.bodyCopy, { marginTop: 0, marginBottom: 12 }]}>{errand.clan?.name || "Outside estate"}</Text>
@@ -149,7 +153,7 @@ const RunnerDetail = ({ errand, mode, onBack }) => {
           {showPurchase || (isMine && errand.status === "en_route" && errand.type === "shopping" && purchaseStatus === "rejected") ? <PurchaseForm errand={errand} onDone={() => setShowPurchase(false)} /> : null}
 
           {isMine ? <PersonCard title="Customer" name={errand.user?.name} phone={errand.phoneNumber} /> : null}
-          {isMine && errand.type === "pickup" && errand.senderPhoneNumber ? <PersonCard title="Sender · collect from" name={errand.pickupLocations?.[0]?.name} phone={errand.senderPhoneNumber} /> : null}
+          {isMine && errand.senderPhoneNumber ? <PersonCard title={errand.type === "pickup" ? "Sender · collect from" : "Shop / seller"} name={errand.pickupLocations?.[0]?.name} phone={errand.senderPhoneNumber} /> : null}
           <ItemsCard errand={errand} />
           <ReceiptCard purchase={errand.purchase} />
           <View style={styles.detailCard}>
@@ -171,6 +175,17 @@ const RunnerDetail = ({ errand, mode, onBack }) => {
         </ScrollView>
         {primary ? <View style={styles.footer}>{primary}</View> : null}
       </KeyboardAvoidingView>
+      {showAcceptFab ? (
+        <Pressable
+          style={[styles.acceptFab, { bottom: insets.bottom + 110 }, action.isPending && styles.disabledButton]}
+          onPress={accept}
+          disabled={action.isPending}
+          accessibilityRole="button"
+          accessibilityLabel={`Accept errand, earn ${earning(errand)}`}
+        >
+          {action.isPending ? <ActivityIndicator color="#fff" /> : <MaterialCommunityIcons name="check" size={30} color="#FFFFFF" />}
+        </Pressable>
+      ) : null}
     </View>
   );
 };

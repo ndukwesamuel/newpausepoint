@@ -58,7 +58,7 @@ const CreateErrand = ({ context, onClose }) => {
     deliveryAddress: deliveryAddress.trim() || "-",
     description: description.trim(),
     phoneNumber: phoneNumber.trim() || "0000000",
-    ...(type === "pickup" && senderPhone.trim() ? { senderPhoneNumber: senderPhone.trim() } : {}),
+    ...(senderPhone.trim() ? { senderPhoneNumber: senderPhone.trim() } : {}),
     isWithinEstate,
     pickupLocations: [{ name: storeName.trim() || "-", address: storeAddress.trim() || "-", items: type === "shopping" ? cleanItems : [] }],
   };
@@ -105,8 +105,12 @@ const CreateErrand = ({ context, onClose }) => {
       Alert.alert("What should we collect?", "Describe what the runner is picking up.");
       return;
     }
-    if (type === "pickup" && senderPhone.trim() && senderPhone.replace(/\D/g, "").length < 7) {
-      Alert.alert("Check the sender's number", "Enter the full phone number, or leave it empty.");
+    if (type === "pickup" && senderPhone.replace(/\D/g, "").length < 7) {
+      Alert.alert("Add the sender's number", "The runner needs to call the person handing over the item.");
+      return;
+    }
+    if (type === "shopping" && senderPhone.trim() && senderPhone.replace(/\D/g, "").length < 7) {
+      Alert.alert("Check the shop's number", "Enter the full phone number, or leave it empty.");
       return;
     }
     if (type === "shopping" && (!cleanItems.length || items.filter((item) => item.name.trim()).some((item) => !item.quantity || Number(item.quantity) < 1 || item.price.trim() === ""))) {
@@ -166,7 +170,7 @@ const CreateErrand = ({ context, onClose }) => {
           ) : (
             <>
               <Field label="WHAT ARE WE COLLECTING?" value={description} onChangeText={setDescription} placeholder="e.g. A medium box under the name Ada. Order #1234." multiline />
-              <Field label="SENDER'S PHONE NUMBER (OPTIONAL)" value={senderPhone} onChangeText={setSenderPhone} placeholder="Who is handing it over? 080 1234 5678" keyboardType="phone-pad" />
+              <Field label="SENDER'S PHONE NUMBER" value={senderPhone} onChangeText={setSenderPhone} placeholder="Who is handing it over? 080 1234 5678" keyboardType="phone-pad" />
               <Text style={styles.fieldLabel}>PRODUCT PHOTOS (OPTIONAL)</Text>
               <Text style={styles.photoHint}>A photo of the front and back helps the runner collect the right item.</Text>
               <SidePhotoPicker value={pickupPhotos} onChange={setPickupPhotos} onView={setViewing} />
@@ -180,6 +184,7 @@ const CreateErrand = ({ context, onClose }) => {
           ) : null}
           <Field label="DELIVERY ADDRESS" value={deliveryAddress} onChangeText={setDeliveryAddress} placeholder="House number, street, landmark" multiline />
           <Field label="CONTACT NUMBER" value={phoneNumber} onChangeText={setPhoneNumber} placeholder="080 1234 5678" keyboardType="phone-pad" />
+          {type === "shopping" ? <Field label="SHOP / SELLER PHONE NUMBER (OPTIONAL)" value={senderPhone} onChangeText={setSenderPhone} placeholder="So the runner can call the shop. 080 1234 5678" keyboardType="phone-pad" /> : null}
           {type === "shopping" ? <Field label="NOTES FOR THE RUNNER (OPTIONAL)" value={description} onChangeText={setDescription} placeholder="Substitutions, brands, directions" multiline /> : null}
 
           <View style={styles.summaryCard}>
@@ -256,7 +261,7 @@ const ErrandDetail = ({ errand, onBack }) => {
         ) : null}
 
         {errand.assignedTo ? <PersonCard title="Your runner" name={errand.assignedTo.name} phone={errand.assignedTo.phoneNumber} /> : null}
-        {errand.type === "pickup" && errand.senderPhoneNumber ? <PersonCard title="Sender" name={errand.pickupLocations?.[0]?.name} phone={errand.senderPhoneNumber} subtitle="Hands the item to your runner" /> : null}
+        {errand.senderPhoneNumber ? <PersonCard title={errand.type === "pickup" ? "Sender" : "Shop / seller"} name={errand.pickupLocations?.[0]?.name} phone={errand.senderPhoneNumber} subtitle={errand.type === "pickup" ? "Hands the item to your runner" : "Your runner may call them"} /> : null}
         <ItemsCard errand={errand} />
         <ReceiptCard purchase={purchase} />
         <View style={styles.detailCard}>
