@@ -310,7 +310,7 @@ const WalletScreen = ({}) => {
             style={{
               backgroundColor: "#10B981",
               borderRadius: 20,
-              padding: 24,
+              padding: 14,
               shadowColor: "#10B981",
               shadowOffset: { width: 0, height: 8 },
               shadowOpacity: 0.3,
@@ -348,13 +348,13 @@ const WalletScreen = ({}) => {
                 flexDirection: "row",
                 justifyContent: "space-between",
                 alignItems: "center",
-                marginBottom: 20,
+                // marginBottom: 20,
               }}
             >
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <MaterialCommunityIcons
                   name="wallet"
-                  size={20}
+                  size={15}
                   color="rgba(255, 255, 255, 0.9)"
                   style={{ marginRight: 8 }}
                 />
@@ -394,10 +394,10 @@ const WalletScreen = ({}) => {
             <Text
               style={{
                 color: "#FFFFFF",
-                fontSize: 32,
+                fontSize: 22,
                 fontWeight: "800",
                 letterSpacing: 0.5,
-                marginBottom: 4,
+                // marginBottom: 4,
               }}
             >
               ₦{mainBalance?.toLocaleString() || "0.00"}
@@ -408,16 +408,17 @@ const WalletScreen = ({}) => {
                 flexDirection: "row",
                 justifyContent: "space-between",
                 alignItems: "center",
-                marginTop: 16,
+                marginTop: 8,
+                gap: 8,
               }}
             >
               <TouchableOpacity
                 style={{
                   flex: 1,
-                  marginRight: 8,
+                  // marginRight: 8,
                   backgroundColor: "rgba(255, 255, 255, 0.2)",
-                  borderRadius: 12,
-                  paddingVertical: 10,
+                  borderRadius: 8,
+                  paddingVertical: 5,
                   alignItems: "center",
                 }}
                 onPress={() => navigation.navigate("FundWallet")}
@@ -432,10 +433,10 @@ const WalletScreen = ({}) => {
               <TouchableOpacity
                 style={{
                   flex: 1,
-                  marginLeft: 8,
+                  // marginLeft: 8,
                   backgroundColor: "rgba(255, 255, 255, 0.2)",
-                  borderRadius: 12,
-                  paddingVertical: 10,
+                  borderRadius: 8,
+                  paddingVertical: 5,
                   alignItems: "center",
                 }}
                 onPress={() => navigation.navigate("transactionHistory")}

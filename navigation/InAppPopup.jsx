@@ -5,10 +5,10 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  Modal,
   Animated,
   Linking,
   AppState,
+  BackHandler,
   useWindowDimensions,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -23,9 +23,17 @@ import { navigationRef } from "./navigationRef";
 // the super admin web; the backend returns the ones for this user, and this
 // component shows the right one for the screen the user is on.
 
-// Popups already shown since the app was launched (so "every app open"
-// popups show once per launch, not on every tab switch).
-const shownThisLaunch = new Set();
+// At most ONE popup per app open, so users are never flooded on tab
+// switches. An "open" is a fresh start, or coming back after being away for
+// NEW_OPEN_AFTER_MS (a quick switch to a bank app is not a new open).
+let shownThisOpen = false;
+let backgroundAt = null;
+const NEW_OPEN_AFTER_MS = 30 * 60 * 1000;
+
+// Popups already shown in earlier opens. Each open picks the highest
+// priority popup not in here, so the estate's popups take turns; when all
+// have had a turn the rotation starts again.
+const rotated = new Set();
 
 const SHOW_DELAY_MS = 700;
 
@@ -56,8 +64,8 @@ const InAppPopup = () => {
   const [ratio, setRatio] = useState(1); // image height / width
   const scale = useRef(new Animated.Value(0.85)).current;
   const opacity = useRef(new Animated.Value(0)).current;
-  // Only one popup per screen visit; cleared when the screen changes.
-  const shownOnThisScreen = useRef(false);
+  // Bumped on each new app open so the picker runs again.
+  const [openTick, setOpenTick] = useState(0);
 
   // ── Track the current screen ─────────────────────────────────────────────
   const lastRoute = useRef(null);
@@ -67,7 +75,6 @@ const InAppPopup = () => {
       const name = navigationRef.getCurrentRoute()?.name || null;
       if (name === lastRoute.current) return;
       lastRoute.current = name;
-      shownOnThisScreen.current = false;
       setRouteName(name);
     };
     update();
@@ -76,20 +83,36 @@ const InAppPopup = () => {
   }, []);
 
   // Refetch when the app comes back to the foreground (new popups, dates).
+  // Coming back after a long time away counts as a new app open.
   useEffect(() => {
     const sub = AppState.addEventListener("change", (s) => {
-      if (s === "active") refetch();
+      if (s === "background") {
+        backgroundAt = Date.now();
+      } else if (s === "active") {
+        refetch();
+        if (backgroundAt && Date.now() - backgroundAt >= NEW_OPEN_AFTER_MS) {
+          shownThisOpen = false;
+          setOpenTick((t) => t + 1);
+        }
+        backgroundAt = null;
+      }
     });
     return () => sub.remove();
   }, [refetch]);
 
-  // ── Pick and show a popup for this screen ────────────────────────────────
+  // ── Pick and show one popup for this app open ────────────────────────────
   useEffect(() => {
-    if (!token || !routeName || current || shownOnThisScreen.current) return;
-    const next = popups.find(
-      (p) => !shownThisLaunch.has(p._id) && matchesScreen(p.targetScreen, routeName),
-    );
-    if (!next) return;
+    console.log("[InAppPopup] screen:", routeName, "popups:", popups.length);
+    if (!token || !routeName || current || shownThisOpen) return;
+    const candidates = popups.filter((p) => matchesScreen(p.targetScreen, routeName));
+    if (!candidates.length) return;
+    let next = candidates.find((p) => !rotated.has(p._id));
+    if (!next) {
+      // Everything here has had a turn: start the rotation again.
+      candidates.forEach((p) => rotated.delete(p._id));
+      next = candidates[0];
+    }
+    console.log("[InAppPopup] showing", next._id, "on", routeName);
 
     let cancelled = false;
     const timer = setTimeout(() => {
@@ -100,10 +123,10 @@ const InAppPopup = () => {
           if (cancelled) return;
           // The user may have moved on while the image loaded.
           const now = navigationRef.getCurrentRoute()?.name;
-          if (!matchesScreen(next.targetScreen, now)) return;
+          if (!matchesScreen(next.targetScreen, now) || shownThisOpen) return;
           setRatio(w > 0 ? h / w : 1);
-          shownThisLaunch.add(next._id);
-          shownOnThisScreen.current = true;
+          rotated.add(next._id);
+          shownThisOpen = true;
           setCurrent(next);
           setVisible(true);
           scale.setValue(0.85);
@@ -113,9 +136,10 @@ const InAppPopup = () => {
             Animated.timing(opacity, { toValue: 1, duration: 220, useNativeDriver: true }),
           ]).start();
         },
-        () => {
-          // Image failed to load: skip this popup for this launch.
-          shownThisLaunch.add(next._id);
+        (e) => {
+          // Image failed to load: let the next popup have this turn.
+          console.log("[InAppPopup] image failed", next.imageUrl, e?.message);
+          rotated.add(next._id);
         },
       );
     }, SHOW_DELAY_MS);
@@ -124,7 +148,7 @@ const InAppPopup = () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [token, routeName, popups, current]);
+  }, [token, routeName, popups, current, openTick]);
 
   const markSeen = useCallback(
     (popupId, clicked) => {
@@ -176,6 +200,16 @@ const InAppPopup = () => {
     });
   };
 
+  // Android back button closes the popup instead of leaving the screen.
+  useEffect(() => {
+    if (!visible) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      handleClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [visible, current]);
+
   if (!current) return null;
 
   const hasButton = current.actionType !== "none" && !!current.buttonText;
@@ -191,7 +225,10 @@ const InAppPopup = () => {
   }
 
   return (
-    <Modal transparent visible={visible} animationType="none" statusBarTranslucent onRequestClose={handleClose}>
+    // A full-screen layer over the app, not a <Modal>: iOS shows only one
+    // Modal at a time, so a Modal here silently failed whenever another
+    // pop-up (e.g. AppAlert) was already open.
+    <View style={styles.overlay} pointerEvents={visible ? "auto" : "none"}>
       <Animated.View style={[styles.backdrop, { opacity }]}>
         <Animated.View style={[styles.content, { transform: [{ scale }] }]}>
           {/* Tapping the banner does the same as the button (if it has an action). */}
@@ -217,13 +254,18 @@ const InAppPopup = () => {
           </TouchableOpacity>
         </Animated.View>
       </Animated.View>
-    </Modal>
+    </View>
   );
 };
 
 export default InAppPopup;
 
 const styles = StyleSheet.create({
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 9999,
+    elevation: 9999,
+  },
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.6)",

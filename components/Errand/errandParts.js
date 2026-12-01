@@ -118,6 +118,20 @@ export const SecondaryButton = ({ label, icon, onPress, danger, disabled }) => (
   </Pressable>
 );
 
+// One-entry gate code made for the runner when an errand is delivered inside
+// the estate.
+export const GateCodeCard = ({ gateCode, hint }) => {
+  if (!gateCode?.accessCode) return null;
+  const until = gateCode.expires ? new Date(gateCode.expires).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) : null;
+  return (
+    <View style={styles.detailCard}>
+      <Text style={styles.detailSectionTitle}>Gate code</Text>
+      <Text style={{ fontSize: 32, fontWeight: "800", letterSpacing: 6, color: GREEN, marginVertical: 6 }} selectable>{gateCode.accessCode}</Text>
+      <Text style={styles.bodyCopy}>{hint}{until ? ` Valid until ${until}.` : ""}</Text>
+    </View>
+  );
+};
+
 export const PersonCard = ({ title, name, phone, subtitle }) => (
   <View style={styles.detailCard}>
     <Text style={styles.detailSectionTitle}>{title}</Text>

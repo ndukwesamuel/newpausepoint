@@ -2,7 +2,36 @@
   "permissions": {
     "allow": [
       "Bash(cp /private/tmp/claude-501/-Users-macbook-pausepoint-newpausepoint/0fa0dc19-6ba7-478c-a0b7-caf2e4780179/images/1.jpg assets/pausepay-logo.jpg)",
-      "Bash(sips -g pixelWidth -g pixelHeight assets/pausepay-logo.jpg)"
+      "Bash(sips -g pixelWidth -g pixelHeight assets/pausepay-logo.jpg)",
+      "Bash(git check-ignore *)",
+      "Bash(npx expo *)",
+      "Bash(npx -y expo-doctor)",
+      "Bash(rm -rf /private/tmp/claude-501/-Users-macbook-pausepoint-newpausepoint/dfd6ec64-3cb3-4c14-a6a5-64f30c7f24b3/scratchpad/export)",
+      "Bash(xcodebuild -version)",
+      "Bash(xcrun simctl *)",
+      "Bash(pod install *)",
+      "Bash(ls ~/.gem/bin ~/.rbenv/shims /opt/homebrew/bin 2>/dev/null | grep -w pod; which gem ruby; ls /opt/homebrew/lib/ruby/gems/*/bin 2>/dev/null | grep pod)",
+      "Read(//opt/homebrew/bin/**)",
+      "Read(//opt/homebrew/lib/ruby/**)",
+      "Bash(node -p \"require\\('expo-modules-core/package.json'\\).version\")",
+      "Bash(node -p \"require\\('expo/package.json'\\).dependencies['expo-modules-core']\")",
+      "Bash(pod --version)",
+      "Bash(xcrun devicectl *)",
+      "Bash(xcrun xctrace *)",
+      "Bash(plutil -p PausePoint/Info.plist)",
+      "Bash(plutil -p ios/PausePoint/Info.plist)",
+      "Bash(echo \"scene manifest entries: $?\")",
+      "WebFetch(domain:docs.expo.dev)",
+      "Bash(sed -i '' 's/\"buildNumber\": \"103\"/\"buildNumber\": \"104\"/' app.json)",
+      "Bash(plutil -replace CFBundleVersion -string 104 ios/PausePoint/Info.plist)",
+      "Bash(python3 -c \"import json,sys;d=json.load\\(sys.stdin\\);print\\(d.get\\('status'\\),d.get\\('appVersion'\\),d.get\\('appBuildVersion'\\),d.get\\('resourceClass'\\),\\(d.get\\('metrics'\\) or {}\\).get\\('buildDuration'\\)\\);print\\(\\(d.get\\('artifacts'\\) or {}\\).get\\('applicationArchiveUrl'\\)\\);print\\(d.get\\('error'\\)\\)\")",
+      "Bash(python3 -c ' *)",
+      "Bash(grep -m5 -oiE \"\\(xcode[^ \\\\\"]{0,40}|iphoneos[0-9][0-9.]*|SDKROOT[^ ]*\\)\" /private/tmp/claude-501/-Users-macbook-pausepoint-newpausepoint/dfd6ec64-3cb3-4c14-a6a5-64f30c7f24b3/scratchpad/xcode.txt)",
+      "Bash(sed -i '' 's/\"versionCode\": 96,/\"versionCode\": 97,/' app.json)",
+      "Bash(sed -i '' -e 's/^        versionCode 96$/        versionCode 97/' -e 's/^        versionName \"2.3.7\"$/        versionName \"2.3.8\"/' android/app/build.gradle)"
+    ],
+    "additionalDirectories": [
+      "/Users/macbook/pausepoint/pausepointbackend/src/modules/errand"
     ]
   }
 }

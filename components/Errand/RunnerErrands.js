@@ -5,7 +5,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useFetchData_v2 } from "../../hooks/Requestv2";
 import { GREEN, INK, errandItems, formatDate, kobo, money, useErrandAction } from "./errandApi";
 import { styles } from "./errandStyles";
-import { ErrorState, ItemsCard, LoadingState, PersonCard, PrimaryButton, ReceiptCard, ScreenHeader, SecondaryButton, StatusPill } from "./errandParts";
+import { ErrorState, GateCodeCard, ItemsCard, LoadingState, PersonCard, PrimaryButton, ReceiptCard, ScreenHeader, SecondaryButton, StatusPill } from "./errandParts";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const earning = (errand) => money(kobo(errand.amounts?.runnerEarningKobo));
@@ -161,8 +161,10 @@ const RunnerDetail = ({ errand, mode, onBack }) => {
           {purchaseStatus === "rejected" && errand.status === "en_route" ? <View style={styles.attentionCard}><Text style={styles.detailSectionTitle}>Extra cost declined</Text><Text style={styles.detailAddress}>Buy within {money(kobo(errand.amounts?.itemsEstimateKobo))} and submit the receipt again.</Text></View> : null}
           {showPurchase || (isMine && errand.status === "en_route" && errand.type === "shopping" && purchaseStatus === "rejected") ? <PurchaseForm errand={errand} onDone={() => setShowPurchase(false)} /> : null}
 
+          {isMine && errand.status !== "completed" && errand.status !== "cancelled" ? <GateCodeCard gateCode={errand.runnerGateCode} hint="Give this code at the estate gate. One entry." /> : null}
           {isMine ? <PersonCard title="Customer" name={errand.user?.name} phone={errand.phoneNumber} /> : null}
-          {isMine && errand.senderPhoneNumber ? <PersonCard title={errand.type === "pickup" ? "Sender · collect from" : "Shop / seller"} name={errand.pickupLocations?.[0]?.name} phone={errand.senderPhoneNumber} /> : null}
+          {isMine && errand.senderPhoneNumber ? <PersonCard title={errand.type === "pickup" ? "Sender · collect from" : "Sender"} name={errand.type === "pickup" ? errand.pickupLocations?.[0]?.name : errand.user?.name} phone={errand.senderPhoneNumber} /> : null}
+          {isMine && errand.receiverPhoneNumber ? <PersonCard title="Receiver · deliver to" name="Receiver" phone={errand.receiverPhoneNumber} /> : null}
           <ItemsCard errand={errand} />
           <ReceiptCard purchase={errand.purchase} />
           <View style={styles.detailCard}>

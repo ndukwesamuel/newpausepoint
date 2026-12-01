@@ -98,9 +98,7 @@ const Guests = () => {
     (state) => state?.UserProfileSlice,
   );
 
-  console.log({
-    iioioi: get_user_profile_data?.data?.currentClanMeeting?._id,
-  });
+
 
   // ── ONE fetch — same endpoint ─────────────────────────────────────────────
   const {
@@ -198,7 +196,8 @@ const Guests = () => {
     let adIndex = 0;
     data.forEach((guest, index) => {
       result.push({ type: "guest", data: guest });
-      if ((index + 1) % 3 === 0 && adIndex < guestAdvertisements.length) {
+      // An ad after every 2 codes (each ad shown once).
+      if ((index + 1) % 2 === 0 && adIndex < guestAdvertisements.length) {
         result.push({
           type: "ad",
           data: guestAdvertisements[adIndex % guestAdvertisements.length],

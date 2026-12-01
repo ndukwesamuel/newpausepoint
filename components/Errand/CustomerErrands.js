@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFetchData_v2 } from "../../hooks/Requestv2";
 import { GREEN, INK, MUTED, formatDate, kobo, money, useErrandAction } from "./errandApi";
 import { styles } from "./errandStyles";
-import { ErrorState, Field, ItemsCard, LoadingState, PersonCard, PHOTO_SIDES, PhotoViewer, PrimaryButton, ProgressDots, ReceiptCard, ScreenHeader, SecondaryButton, Segment, SidePhotoPicker, StatusPill, Timeline } from "./errandParts";
+import { ErrorState, Field, GateCodeCard, ItemsCard, LoadingState, PersonCard, PHOTO_SIDES, PhotoViewer, PrimaryButton, ProgressDots, ReceiptCard, ScreenHeader, SecondaryButton, Segment, SidePhotoPicker, StatusPill, Timeline } from "./errandParts";
 
 const noPhotos = () => ({ front: null, back: null });
 const blankItem = () => ({ name: "", quantity: "1", price: "", photos: noPhotos() });
@@ -37,8 +37,8 @@ const CreateErrand = ({ context, onClose }) => {
   const [storeName, setStoreName] = useState("");
   const [storeAddress, setStoreAddress] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
-  const [phoneNumber, setPhoneNumber] = useState("");
   const [senderPhone, setSenderPhone] = useState("");
+  const [receiverPhone, setReceiverPhone] = useState("");
   const [description, setDescription] = useState("");
   const [isWithinEstate, setIsWithinEstate] = useState(!!context?.isEstateMember);
   const [items, setItems] = useState([blankItem()]);
@@ -57,8 +57,9 @@ const CreateErrand = ({ context, onClose }) => {
     type,
     deliveryAddress: deliveryAddress.trim() || "-",
     description: description.trim(),
-    phoneNumber: phoneNumber.trim() || "0000000",
+    // The customer's own number is added by the server from their profile.
     ...(senderPhone.trim() ? { senderPhoneNumber: senderPhone.trim() } : {}),
+    ...(receiverPhone.trim() ? { receiverPhoneNumber: receiverPhone.trim() } : {}),
     isWithinEstate,
     pickupLocations: [{ name: storeName.trim() || "-", address: storeAddress.trim() || "-", items: type === "shopping" ? cleanItems : [] }],
   };
@@ -97,20 +98,20 @@ const CreateErrand = ({ context, onClose }) => {
   };
 
   const submit = () => {
-    if (!title.trim() || !storeName.trim() || !storeAddress.trim() || !deliveryAddress.trim() || !phoneNumber.trim()) {
-      Alert.alert("Complete the details", `Add an errand name, ${type === "pickup" ? "pickup place" : "shop"}, delivery address and contact number.`);
+    if (!title.trim() || !storeName.trim() || !storeAddress.trim() || !deliveryAddress.trim()) {
+      Alert.alert("Complete the details", `Add an errand name, ${type === "pickup" ? "pickup place" : "shop"} and delivery address.`);
       return;
     }
     if (type === "pickup" && !description.trim()) {
       Alert.alert("What should we collect?", "Describe what the runner is picking up.");
       return;
     }
-    if (type === "pickup" && senderPhone.replace(/\D/g, "").length < 7) {
-      Alert.alert("Add the sender's number", "The runner needs to call the person handing over the item.");
+    if (senderPhone.replace(/\D/g, "").length < 7) {
+      Alert.alert("Add the sender's number", type === "pickup" ? "The runner needs to call the person handing over the item." : "Add your phone number so the runner can reach you.");
       return;
     }
-    if (type === "shopping" && senderPhone.trim() && senderPhone.replace(/\D/g, "").length < 7) {
-      Alert.alert("Check the shop's number", "Enter the full phone number, or leave it empty.");
+    if (receiverPhone.trim() && receiverPhone.replace(/\D/g, "").length < 7) {
+      Alert.alert("Check the receiver's number", "Enter the full phone number, or leave it empty.");
       return;
     }
     if (type === "shopping" && (!cleanItems.length || items.filter((item) => item.name.trim()).some((item) => !item.quantity || Number(item.quantity) < 1 || item.price.trim() === ""))) {
@@ -170,7 +171,6 @@ const CreateErrand = ({ context, onClose }) => {
           ) : (
             <>
               <Field label="WHAT ARE WE COLLECTING?" value={description} onChangeText={setDescription} placeholder="e.g. A medium box under the name Ada. Order #1234." multiline />
-              <Field label="SENDER'S PHONE NUMBER" value={senderPhone} onChangeText={setSenderPhone} placeholder="Who is handing it over? 080 1234 5678" keyboardType="phone-pad" />
               <Text style={styles.fieldLabel}>PRODUCT PHOTOS (OPTIONAL)</Text>
               <Text style={styles.photoHint}>A photo of the front and back helps the runner collect the right item.</Text>
               <SidePhotoPicker value={pickupPhotos} onChange={setPickupPhotos} onView={setViewing} />
@@ -183,8 +183,8 @@ const CreateErrand = ({ context, onClose }) => {
             <Segment value={isWithinEstate ? "in" : "out"} onChange={(v) => setIsWithinEstate(v === "in")} options={[{ value: "in", label: `Inside ${context?.estate?.name || "my estate"}` }, { value: "out", label: "Outside estate" }]} />
           ) : null}
           <Field label="DELIVERY ADDRESS" value={deliveryAddress} onChangeText={setDeliveryAddress} placeholder="House number, street, landmark" multiline />
-          <Field label="CONTACT NUMBER" value={phoneNumber} onChangeText={setPhoneNumber} placeholder="080 1234 5678" keyboardType="phone-pad" />
-          {type === "shopping" ? <Field label="SHOP / SELLER PHONE NUMBER (OPTIONAL)" value={senderPhone} onChangeText={setSenderPhone} placeholder="So the runner can call the shop. 080 1234 5678" keyboardType="phone-pad" /> : null}
+          <Field label="SENDER'S PHONE NUMBER" value={senderPhone} onChangeText={setSenderPhone} placeholder={type === "pickup" ? "Who is handing it over? 080 1234 5678" : "Your number. 080 1234 5678"} keyboardType="phone-pad" />
+          <Field label="RECEIVER'S PHONE NUMBER (OPTIONAL)" value={receiverPhone} onChangeText={setReceiverPhone} placeholder="Who receives it? 080 1234 5678" keyboardType="phone-pad" />
           {type === "shopping" ? <Field label="NOTES FOR THE RUNNER (OPTIONAL)" value={description} onChangeText={setDescription} placeholder="Substitutions, brands, directions" multiline /> : null}
 
           <View style={styles.summaryCard}>
@@ -260,8 +260,10 @@ const ErrandDetail = ({ errand, onBack }) => {
           </View>
         ) : null}
 
+        {errand.assignedTo && !["completed", "cancelled"].includes(errand.status) ? <GateCodeCard gateCode={errand.runnerGateCode} hint="Your runner's gate code. Already sent to them and to the gate." /> : null}
         {errand.assignedTo ? <PersonCard title="Your runner" name={errand.assignedTo.name} phone={errand.assignedTo.phoneNumber} /> : null}
-        {errand.senderPhoneNumber ? <PersonCard title={errand.type === "pickup" ? "Sender" : "Shop / seller"} name={errand.pickupLocations?.[0]?.name} phone={errand.senderPhoneNumber} subtitle={errand.type === "pickup" ? "Hands the item to your runner" : "Your runner may call them"} /> : null}
+        {errand.senderPhoneNumber ? <PersonCard title="Sender" name={errand.type === "pickup" ? errand.pickupLocations?.[0]?.name : errand.user?.name} phone={errand.senderPhoneNumber} subtitle={errand.type === "pickup" ? "Hands the item to your runner" : null} /> : null}
+        {errand.receiverPhoneNumber ? <PersonCard title="Receiver" name="Receiver" phone={errand.receiverPhoneNumber} subtitle="Receives it at the delivery address" /> : null}
         <ItemsCard errand={errand} />
         <ReceiptCard purchase={purchase} />
         <View style={styles.detailCard}>
@@ -322,7 +324,7 @@ const CustomerErrands = ({ context }) => {
       <ScrollView contentContainerStyle={styles.listContent} refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={GREEN} colors={[GREEN]} />}>
         <View style={styles.welcomeCard}>
           <View style={styles.welcomeCopy}><Text style={styles.eyebrow}>PAUSEPOINT ERRANDS</Text><Text style={styles.welcomeTitle}>Your day, a little lighter.</Text><Text style={styles.welcomeText}>Tell us what you need. We’ll take it from here.</Text></View>
-          <View style={styles.welcomeArt}><MaterialCommunityIcons name="shopping-basket" size={38} color="#FFFFFF" /></View>
+          <View style={styles.welcomeArt}><MaterialCommunityIcons name="bike-fast" size={40} color="#FFFFFF" /></View>
           <View style={styles.welcomeDecor} />
         </View>
         {context?.freeErrandsRemaining > 0 ? (

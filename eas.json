@@ -31,7 +31,7 @@
       },
       "ios": {
         "credentialsSource": "remote",
-        "image": "latest",
+        "image": "sdk-54",
         "node": "20.19.4"
       },
       "env": {
