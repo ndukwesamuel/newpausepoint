@@ -54,7 +54,6 @@ export default function MarketplaceUpdate() {
         Toast.show({
           type: "success",
           text1: "Listing updated!",
-          text2: "Pending admin re-approval before going live.",
         });
         navigation.goBack();
       },

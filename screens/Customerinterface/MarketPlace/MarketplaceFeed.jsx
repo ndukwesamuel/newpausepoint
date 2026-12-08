@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -102,28 +102,46 @@ const ListingCard = ({ item, onPress }) => {
   );
 };
 
+const PAGE_SIZE = 20;
+
 // ─── MAIN SCREEN ──────────────────────────────────────────────────────────────
 export default function MarketplaceFeed() {
   const navigation = useNavigation();
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
+  const [limit, setLimit] = useState(PAGE_SIZE);
 
-  const { data, isLoading, isError, refetch } = useFetchData_v2(
-    "api/v1/marketRouter",
+  // Wait for the user to stop typing before searching on the server.
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search.trim()), 400);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  // A new search or category starts again from the first page.
+  useEffect(() => {
+    setLimit(PAGE_SIZE);
+  }, [debouncedSearch, activeCategory]);
+
+  // The server only returns listings visible in the user's estate, and
+  // filters by category and search. Scrolling down loads PAGE_SIZE more.
+  const params = new URLSearchParams({ page: "1", limit: String(limit) });
+  if (activeCategory !== "All") params.append("category", activeCategory);
+  if (debouncedSearch) params.append("search", debouncedSearch);
+
+  const { data, isLoading, isFetching, isError, refetch } = useFetchData_v2(
+    `api/v1/marketRouter?${params.toString()}`,
     "marketplace",
+    { placeholderData: (previous) => previous },
   );
 
-  const allListings = data?.data || [];
+  const filtered = data?.data || [];
+  const total = data?.total ?? filtered.length;
+  const hasMore = filtered.length < total;
 
-  const filtered = allListings.filter((l) => {
-    // if (l.status !== "Approve") return false;
-    const matchCat = activeCategory === "All" || l.category === activeCategory;
-    const matchSearch =
-      !search.trim() ||
-      l.name?.toLowerCase().includes(search.toLowerCase()) ||
-      l.description?.toLowerCase().includes(search.toLowerCase());
-    return matchCat && matchSearch;
-  });
+  const loadMore = () => {
+    if (hasMore && !isFetching) setLimit((l) => l + PAGE_SIZE);
+  };
 
   return (
     <View style={styles.container}>
@@ -132,7 +150,7 @@ export default function MarketplaceFeed() {
         <View>
           <Text style={styles.headerTitle}>Marketplace</Text>
           <Text style={styles.headerSub}>
-            {filtered.length} listing{filtered.length !== 1 ? "s" : ""}
+            {total} listing{total !== 1 ? "s" : ""}
           </Text>
         </View>
         <View style={styles.headerBtns}>
@@ -238,6 +256,13 @@ export default function MarketplaceFeed() {
           showsVerticalScrollIndicator={false}
           onRefresh={refetch}
           refreshing={isLoading}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={
+            hasMore && isFetching ? (
+              <ActivityIndicator color="#10B981" style={{ marginVertical: 16 }} />
+            ) : null
+          }
           ListEmptyComponent={
             <View style={styles.emptyState}>
               <MaterialCommunityIcons

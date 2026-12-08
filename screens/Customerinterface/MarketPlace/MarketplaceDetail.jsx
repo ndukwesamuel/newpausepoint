@@ -123,7 +123,7 @@ export default function MarketplaceDetail() {
 
   const handleCall = () => Linking.openURL(`tel:${listing.phone}`);
   const handleWhatsApp = () => {
-    const phone = listing.contact?.replace(/\D/g, "");
+    const phone = listing.phone?.replace(/\D/g, "");
     const intl = phone?.startsWith("0") ? `234${phone.slice(1)}` : phone;
     Linking.openURL(`https://wa.me/${intl}`);
   };

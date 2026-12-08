@@ -50,14 +50,10 @@ export default function MarketplaceCreate() {
     ["marketplace", "myListings"],
     {
       onSuccess: (data) => {
-        console.log({
-          ooioiioi: data,
-        });
-
         Toast.show({
           type: "success",
           text1: "Listing posted!",
-          text2: "Pending admin approval before going live.",
+          text2: "It's now live in your estate.",
         });
         // navigation.goBack();
       },
