@@ -25,6 +25,7 @@ import { useDispatch, useSelector } from "react-redux";
 import QRCode from "react-native-qrcode-svg";
 import ScreenWrapper from "../../../components/shared/ScreenWrapper";
 import { useFetchData_v2 } from "../../../hooks/Requestv2";
+import GoldenTicket from "../../../components/Account/GoldenTicket";
 
 export default function ViewProfile({ navigation }) {
   const dispatch = useDispatch();
@@ -424,6 +425,14 @@ export default function ViewProfile({ navigation }) {
           style={styles.scrollView}
           showsVerticalScrollIndicator={false}
         >
+          {/* Golden ticket — paid-up residents only; kept outside the tab
+              components so its live clock doesn't remount the tab */}
+          {isClanMember && activeTab === "profile" && (
+            <View style={{ paddingHorizontal: 16, paddingTop: 20, marginBottom: -20 }}>
+              <GoldenTicket name={userProfile?.name} photo={photo} />
+            </View>
+          )}
+
           {activeTab === "profile" ? (
             <ProfileTabContent />
           ) : (
