@@ -31,17 +31,10 @@ const AdminGuests = () => {
   const navigation = useNavigation();
   const [searchQuery, setSearchQuery] = useState("");
   const [modalVisible, setModalVisible] = useState(false);
-  const [page, setPage] = useState(1);
-  const limit = 50;
-
-  const buildUrl = () => {
-    const params = new URLSearchParams({
-      page: page.toString(),
-      limit: limit.toString(),
-    });
-    if (searchQuery.trim()) params.append("search", searchQuery.trim());
-    return `api/v1/visitor/estateadmin?${params.toString()}`;
-  };
+  // Guest list is never loaded. We only ask the server once a full
+  // 6-digit access code is typed, and only show the exact match.
+  const code = searchQuery.trim();
+  const isFullCode = /^\d{6}$/.test(code);
 
   const {
     data: guestData,
@@ -49,34 +42,21 @@ const AdminGuests = () => {
     isError,
     error,
     refetch,
-    isFetching,
-  } = useFetchData_v2(buildUrl(), `admin-guests-${page}-${searchQuery}`, {
-    keepPreviousData: true,
-  });
+  } = useFetchData_v2(
+    `api/v1/visitor/estateadmin?search=${code}&page=1&limit=5`,
+    `admin-guest-code-${code}`,
+    { enabled: isFullCode },
+  );
 
-
-  console.log({
-    iiooo:guestData
-  });
-  
-
-  const userInvites = guestData?.userInvites || [];
-  const pagination = guestData?.pagination || {};
-
-  const onRefresh = () => {
-    setPage(1);
-    refetch();
-  };
+  const userInvites = isFullCode
+    ? (guestData?.userInvites || []).filter(
+        (g) => String(g?.access_code) === code,
+      )
+    : [];
 
   const handleSearch = (text: string) => {
-    setSearchQuery(text);
-    setPage(1);
-  };
-
-  const loadMore = () => {
-    if (page < pagination.totalPages && !isFetching) {
-      setPage((prev) => prev + 1);
-    }
+    // digits only, max 6
+    setSearchQuery(text.replace(/\D/g, "").slice(0, 6));
   };
 
   // ── Guest card ────────────────────────────────────────────────────────────
@@ -134,21 +114,26 @@ const AdminGuests = () => {
     );
   };
 
-  const renderFooter = () => {
-    if (!isFetching) return null;
-    return (
-      <View style={{ paddingVertical: 20 }}>
-        <ActivityIndicator size="small" color="#10B981" />
-      </View>
-    );
-  };
-
   const renderContent = () => {
-    if (isLoading && page === 1) {
+    if (!isFullCode) {
+      return (
+        <View style={styles.centered}>
+          <MaterialCommunityIcons name="shield-key-outline" size={56} color="#10B981" />
+          <Text style={styles.emptyText}>Enter a guest's 6-digit access code</Text>
+          <Text style={styles.loadingText}>
+            {code.length > 0
+              ? `${6 - code.length} more digit${6 - code.length === 1 ? "" : "s"}`
+              : "or scan their QR code"}
+          </Text>
+        </View>
+      );
+    }
+
+    if (isLoading) {
       return (
         <View style={styles.centered}>
           <ActivityIndicator size="large" color="#10B981" />
-          <Text style={styles.loadingText}>Loading guests...</Text>
+          <Text style={styles.loadingText}>Checking code...</Text>
         </View>
       );
     }
@@ -175,9 +160,7 @@ const AdminGuests = () => {
             style={{ width: 200, height: 200 }}
             source={require("../../../assets/Lottie/Animation - 1704444696995.json")}
           />
-          <Text style={styles.emptyText}>
-            {searchQuery ? "No matching guests found" : "No guests yet"}
-          </Text>
+          <Text style={styles.emptyText}>No guest found with code {code}</Text>
         </View>
       );
     }
@@ -189,11 +172,9 @@ const AdminGuests = () => {
         keyExtractor={(item) => item._id}
         contentContainerStyle={{ paddingBottom: 40 }}
         refreshControl={
-          <RefreshControl refreshing={false} onRefresh={onRefresh} />
+          <RefreshControl refreshing={false} onRefresh={() => refetch()} />
         }
-        onEndReached={loadMore}
-        onEndReachedThreshold={0.5}
-        ListFooterComponent={renderFooter}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       />
     );
@@ -213,10 +194,12 @@ const AdminGuests = () => {
             <MaterialIcons name="search" size={18} color="#9CA3AF" style={{ marginRight: 8 }} />
             <TextInput
               style={styles.searchInput}
-              placeholder="Search by access code or name..."
+              placeholder="Enter 6-digit access code"
               placeholderTextColor="#9CA3AF"
               value={searchQuery}
               onChangeText={handleSearch}
+              keyboardType="number-pad"
+              maxLength={6}
             />
             {searchQuery.length > 0 && (
               <TouchableOpacity onPress={() => handleSearch("")}>
@@ -235,20 +218,6 @@ const AdminGuests = () => {
             />
           </TouchableOpacity>
         </View>
-
-        {/* ── Pagination info ──────────────────────────────────────────── */}
-        {pagination.totalCount > 0 && (
-          <View style={styles.paginationRow}>
-            <Text style={styles.paginationText}>
-              Page {pagination.page} of {pagination.totalPages}
-            </Text>
-            <View style={styles.totalBadge}>
-              <Text style={styles.totalBadgeText}>
-                {pagination.totalCount} guests
-              </Text>
-            </View>
-          </View>
-        )}
 
         {/* ── Content ──────────────────────────────────────────────────── */}
         <View style={{ flex: 1 }}>
