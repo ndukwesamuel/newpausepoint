@@ -476,14 +476,21 @@ const CreateGuests = () => {
 
   return (
     <View style={{ flex: 1 }}>
+      {/* iOS: the ScrollView itself moves the focused field above the keyboard
+          (KeyboardAvoidingView ignored the header height and left inputs covered).
+          Android: pad the bottom by the keyboard height so the form can scroll up. */}
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior="padding"
+        enabled={Platform.OS === "android"}
         style={{ flex: 1 }}
       >
         <ScrollView
           showsVerticalScrollIndicator={false}
           style={styles.scrollView}
           contentContainerStyle={{ flexGrow: 1 }}
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
         >
           <View style={styles.container}>
 
@@ -649,7 +656,7 @@ const CreateGuests = () => {
                     onChangeText={(value) =>
                       handleInputChange("phone_number", value)
                     }
-                    keyboardType="numeric"
+                    keyboardType="phone-pad"
                   />
 
                   <Text style={[styles.fieldLabel, { marginTop: 12 }]}>
@@ -794,7 +801,7 @@ const CreateGuests = () => {
                     onChangeText={(value) =>
                       setMultiForm({ ...multiForm, phone_number: value })
                     }
-                    keyboardType="numeric"
+                    keyboardType="phone-pad"
                   />
 
                   <Text style={[styles.fieldLabel, { marginTop: 12 }]}>
@@ -864,7 +871,7 @@ const CreateGuests = () => {
               </>
             )}
 
-            <View style={{ height: 40 }} />
+            <View style={{ height: 120 }} />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  TextInputProps,
   TextStyle,
   TouchableOpacity,
   TouchableWithoutFeedback,
@@ -22,12 +23,16 @@ interface ForminputProps {
   icon?: React.ReactElement; // Add this line
   containerstyle?: ViewStyle;
   textstyle?: TextStyle;
+  keyboardType?: TextInputProps["keyboardType"];
+  maxLength?: number;
 }
 
 export const Forminput = ({
   placeholder,
   onChangeText,
   value,
+  keyboardType,
+  maxLength,
 }: ForminputProps) => {
   return (
     <View style={{}}>
@@ -35,6 +40,8 @@ export const Forminput = ({
         placeholder={placeholder}
         onChangeText={onChangeText}
         value={value}
+        keyboardType={keyboardType}
+        maxLength={maxLength}
         style={{
           // borderWidth: 1,
           padding: 10,
