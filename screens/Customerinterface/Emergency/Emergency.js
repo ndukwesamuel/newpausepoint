@@ -10,6 +10,9 @@ import {
   Platform,
   Linking,
   ActivityIndicator,
+  ScrollView,
+  Keyboard,
+  TouchableWithoutFeedback,
 } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -32,6 +35,8 @@ const Emergency = ({ navigation }) => {
   const [selectedItem, setSelectedItem] = useState(null);
   const [homeaddress, setHomeaddress] = useState("");
   const [moreinfo, setMoreinfo] = useState("");
+  // Toasts draw behind the modal, so errors are shown inside it
+  const [formError, setFormError] = useState("");
 
   // ── Validation ──────────────────────────────────────────
   const addressError = homeaddress.length > 0 && homeaddress.trim().length < 3;
@@ -53,10 +58,7 @@ const Emergency = ({ navigation }) => {
         closeModal();
       },
       onError: (error) => {
-        Toast.show({
-          type: "error",
-          text1: error?.data?.message || "Failed to send report",
-        });
+        setFormError(error?.data?.message || "Failed to send report. Please try again.");
       },
     },
   );
@@ -72,6 +74,7 @@ const Emergency = ({ navigation }) => {
     setSelectedItem(null);
     setHomeaddress("");
     setMoreinfo("");
+    setFormError("");
   };
 
   const makePhoneCall = () => {
@@ -82,14 +85,15 @@ const Emergency = ({ navigation }) => {
   };
 
   const handleSubmit = () => {
-    if (!isFormValid) {
-      Toast.show({
-        type: "error",
-        text1: "Please fill in all fields",
-        text2: "Location and description are required",
-      });
+    if (homeaddress.trim().length < 3) {
+      setFormError("Please enter your location (at least 3 characters).");
       return;
     }
+    if (moreinfo.trim().length < 5) {
+      setFormError("Please describe what is happening (at least 5 characters).");
+      return;
+    }
+    setFormError("");
     emergencyMutation.mutate({
       type: selectedItem?.type,
       address: homeaddress,
@@ -179,6 +183,21 @@ const Emergency = ({ navigation }) => {
 
         {/* ── Report modal ────────────────────── */}
         <CenterReuseModals visible={modalVisible} onClose={closeModal}>
+          {/* The modal is its own window, so the screen's KeyboardAvoidingView
+              does nothing here. Without this the keyboard hid Submit and
+              there was no way to close it from the multiline box. */}
+          <KeyboardAvoidingView
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            style={styles.modalKav}
+          >
+          <ScrollView
+            style={{ width: "100%" }}
+            contentContainerStyle={styles.modalScroll}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+            showsVerticalScrollIndicator={false}
+          >
+          <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
           <View style={styles.modalCard}>
             {/* Modal header */}
             <View style={styles.modalHeader}>
@@ -237,8 +256,12 @@ const Emergency = ({ navigation }) => {
                 styles.submitBtn,
                 !isFormValid && styles.submitBtnDisabled,
               ]}
-              onPress={handleSubmit}
-              disabled={!isFormValid || emergencyMutation.isPending}
+              onPress={() => {
+                Keyboard.dismiss();
+                handleSubmit();
+              }}
+              // stays tappable when incomplete so the toast explains what's missing
+              disabled={emergencyMutation.isPending}
               activeOpacity={0.85}
             >
               {emergencyMutation.isPending ? (
@@ -255,11 +278,20 @@ const Emergency = ({ navigation }) => {
               )}
             </TouchableOpacity>
 
+            {!!formError && (
+              <Text style={[styles.fieldError, { textAlign: "center", marginTop: 12 }]}>
+                {formError}
+              </Text>
+            )}
+
             <Text style={styles.modalNote}>
               Your report will be sent immediately to the estate management
               team.
             </Text>
           </View>
+          </TouchableWithoutFeedback>
+          </ScrollView>
+          </KeyboardAvoidingView>
         </CenterReuseModals>
       </KeyboardAvoidingView>
     </ScreenWrapper>
@@ -385,6 +417,13 @@ const styles = StyleSheet.create({
   },
 
   // Modal
+  modalKav: { flex: 1, width: "100%" },
+  modalScroll: {
+    flexGrow: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingVertical: 24,
+  },
   modalCard: {
     backgroundColor: "#FFFFFF",
     borderRadius: 20,
