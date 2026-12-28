@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Modal,
   ActivityIndicator,
   Alert,
   ScrollView,
@@ -25,7 +24,6 @@ import { Get_User_Profle_Fun } from "../../../Redux/UserSide/UserProfileSlice";
 const FundWalletScreen = ({ navigation }) => {
   // State for Paystack payment
   const [amount, setAmount] = useState("");
-  const [showFeeModal, setShowFeeModal] = useState(false);
   const [webviewstart, setwebviewstart] = useState(false);
   const [webviewdata, setwebviewdata] = useState(null);
   const [webviewLoading, setWebviewLoading] = useState(true);
@@ -33,8 +31,6 @@ const FundWalletScreen = ({ navigation }) => {
 
   // State for funding method selection
   const [fundingMethod, setFundingMethod] = useState("transfer");
-  const [isVirtualAccountExpanded, setIsVirtualAccountExpanded] =
-    useState(true);
   const [isSafeHavenExpanded, setIsSafeHavenExpanded] = useState(true);
 
   const dispatch = useDispatch();
@@ -45,14 +41,6 @@ const FundWalletScreen = ({ navigation }) => {
   );
 
   const { userDatav2 } = useSelector((state) => state.authSlice);
-
-  // Fetch BlueSalt bank account data
-  const {
-    data: blueSaltAccountData,
-    isLoading: isLoadingBlueSalt,
-    error: blueSaltError,
-    refetch: refetchBlueSalt,
-  } = useFetchData_v2("api/v1/bluesalt", "blueSaltAccount");
 
   console.log({
     ttt: get_user_profile_data?.data?.user?._id,
@@ -68,19 +56,10 @@ const FundWalletScreen = ({ navigation }) => {
   } = useFetchData_v2("api/v1/savehaven", "virtual-account");
 
   // Extract account details
-  const blueSaltAccount = blueSaltAccountData;
   const hasSafeHavenAccount =
     safeHavenAccountData?.data &&
     Object.keys(safeHavenAccountData?.data).length > 0;
   const safeHavenAccount = safeHavenAccountData?.data;
-
-  // Calculate transaction fee for Paystack
-  const calculateFee = useCallback((amount) => {
-    const numericAmount = parseFloat(amount) || 0;
-    const serviceCharge = numericAmount * 0.02; // 2%
-    const additionalFee = numericAmount > 10000 ? 100 : 0;
-    return serviceCharge + additionalFee;
-  }, []);
 
   // Validate amount input
   const validateAmount = useCallback((value) => {
@@ -246,10 +225,6 @@ const FundWalletScreen = ({ navigation }) => {
   const handleQuickAmount = useCallback((quickAmount) => {
     setAmount(quickAmount.toString());
   }, []);
-
-  // Calculate total amount including fees for Paystack
-  const totalFee = calculateFee(amount);
-  const totalAmount = parseFloat(amount || 0) + totalFee;
 
   useEffect(() => {
     dispatch(Get_User_Profle_Fun());
@@ -521,137 +496,14 @@ const FundWalletScreen = ({ navigation }) => {
                     <View style={styles.accountInfo}>
                       <Icon name="info" size={16} color="#10B981" />
                       <Text style={styles.accountInfoText}>
-                        Transfer to this account to fund your wallet instantly
-                        with no fees. Available 24/7.
+                        Transfer to this account to fund your wallet instantly.
+                        Available 24/7.
                       </Text>
                     </View>
                   </View>
                 )}
               </View>
             )}
-
-            {/* BlueSalt Account Section (Alternative) */}
-            {isLoadingBlueSalt ? (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="green" />
-                <Text style={styles.loadingText}>
-                  Loading BlueSalt account...
-                </Text>
-              </View>
-            ) 
-            
-            
-            // : blueSaltError ? (
-            //   <View style={styles.errorContainer}>
-            //     <Icon name="error-outline" size={48} color="#DC3545" />
-            //     <Text style={styles.errorText}>
-            //       Failed to load BlueSalt account
-            //     </Text>
-            //     <TouchableOpacity
-            //       style={styles.retryButton}
-            //       onPress={refetchBlueSalt}
-            //     >
-            //       <Text style={styles.retryButtonText}>Retry</Text>
-            //     </TouchableOpacity>
-            //   </View>
-            // )
-            
-            
-            : blueSaltAccount ? (
-              <View style={styles.virtualAccountCard}>
-                <TouchableOpacity
-                  style={styles.virtualAccountHeader}
-                  onPress={() =>
-                    setIsVirtualAccountExpanded(!isVirtualAccountExpanded)
-                  }
-                  activeOpacity={0.7}
-                >
-                  <Icon name="account-balance" size={24} color="#4CAF50" />
-                  <Text style={styles.virtualAccountTitle}>
-                    BlueSalt Account (Alternative)
-                  </Text>
-                  <Icon
-                    name={
-                      isVirtualAccountExpanded
-                        ? "keyboard-arrow-up"
-                        : "keyboard-arrow-down"
-                    }
-                    size={24}
-                    color="#666"
-                    style={{ marginLeft: "auto" }}
-                  />
-                </TouchableOpacity>
-
-                {isVirtualAccountExpanded && (
-                  <View style={styles.virtualAccountDetails}>
-                    <View style={styles.accountDetailRow}>
-                      <Text style={styles.accountDetailLabel}>
-                        Account Name:
-                      </Text>
-                      <TouchableOpacity
-                        style={styles.copyButton}
-                        onPress={() =>
-                          handleCopyToClipboard(
-                            blueSaltAccount.accountName,
-                            "Account name",
-                          )
-                        }
-                      >
-                        <Text style={styles.accountDetailValue}>
-                          {blueSaltAccount.accountName}
-                        </Text>
-                        <Icon
-                          name="content-copy"
-                          size={16}
-                          color="#666"
-                          style={styles.copyIcon}
-                        />
-                      </TouchableOpacity>
-                    </View>
-
-                    <View style={styles.accountDetailRow}>
-                      <Text style={styles.accountDetailLabel}>
-                        Account Number:
-                      </Text>
-                      <TouchableOpacity
-                        style={styles.copyButton}
-                        onPress={() =>
-                          handleCopyToClipboard(
-                            blueSaltAccount.accountNumber,
-                            "Account number",
-                          )
-                        }
-                      >
-                        <Text style={styles.accountDetailValue}>
-                          {blueSaltAccount.accountNumber}
-                        </Text>
-                        <Icon
-                          name="content-copy"
-                          size={16}
-                          color="#666"
-                          style={styles.copyIcon}
-                        />
-                      </TouchableOpacity>
-                    </View>
-
-                    <View style={styles.accountDetailRow}>
-                      <Text style={styles.accountDetailLabel}>Bank Name:</Text>
-                      <Text style={styles.accountDetailValue}>
-                        {blueSaltAccount.bankName}
-                      </Text>
-                    </View>
-
-                    <View style={styles.accountInfo}>
-                      <Icon name="info" size={16} color="#FF9800" />
-                      <Text style={styles.accountInfoText}>
-                        Transfer any amount to this account to fund your wallet
-                        automatically. Funds reflect instantly with no fees.
-                      </Text>
-                    </View>
-                  </View>
-                )}
-              </View>
-            ) : null}
           </>
         )}
 
@@ -673,12 +525,6 @@ const FundWalletScreen = ({ navigation }) => {
                   editable={!isLoading}
                   placeholderTextColor="#999"
                 />
-                <TouchableOpacity
-                  style={styles.feeIcon}
-                  onPress={() => setShowFeeModal(true)}
-                >
-                  <Icon name="info-outline" size={20} color="green" />
-                </TouchableOpacity>
               </View>
 
               {/* Quick Amount Buttons */}
@@ -708,42 +554,11 @@ const FundWalletScreen = ({ navigation }) => {
                   ))}
                 </View>
               </View>
-
-              {/* Fee Breakdown */}
-              {amount && parseFloat(amount) > 0 && (
-                <View style={styles.feeBreakdown}>
-                  <View style={styles.feeRow}>
-                    <Text style={styles.feeLabel}>Amount:</Text>
-                    <Text style={styles.feeValue}>
-                      ₦{parseFloat(amount).toLocaleString()}
-                    </Text>
-                  </View>
-                  <View style={styles.feeRow}>
-                    <Text style={styles.feeLabel}>Transaction Fee:</Text>
-                    <Text style={styles.feeValue}>
-                      ₦{totalFee.toLocaleString()}
-                    </Text>
-                  </View>
-                  <View style={[styles.feeRow, styles.totalRow]}>
-                    <Text style={styles.totalLabel}>Total:</Text>
-                    <Text style={styles.totalValue}>
-                      ₦{totalAmount.toLocaleString()}
-                    </Text>
-                  </View>
-                </View>
-              )}
             </View>
 
-            {/* Fee Information */}
-            <View style={styles.feeInfoCard}>
-              <View style={styles.feeInfoHeader}>
-                <Icon name="info-outline" size={20} color="green" />
-                <Text style={styles.feeInfoTitle}>Transaction Fee</Text>
-              </View>
-              <Text style={styles.feeInfoText}>
-                2% service charge + ₦100 for transactions above ₦10,000
-              </Text>
-            </View>
+            <Text style={styles.depositFeeNote}>
+              A fee will be deducted from this deposit.
+            </Text>
 
             {/* Pay Button */}
             <TouchableOpacity
@@ -776,69 +591,6 @@ const FundWalletScreen = ({ navigation }) => {
           </>
         )}
       </ScrollView>
-
-      {/* Enhanced Fee Modal */}
-      <Modal
-        transparent={true}
-        visible={showFeeModal}
-        onRequestClose={() => setShowFeeModal(false)}
-        animationType="slide"
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <View style={styles.modalIconContainer}>
-                <Icon name="info-outline" size={32} color="green" />
-              </View>
-              <Text style={styles.modalTitle}>Transaction Fees</Text>
-            </View>
-
-            <View style={styles.modalBody}>
-              <View style={styles.feeRow}>
-                <View style={styles.feeItem}>
-                  <Text style={styles.feeLabel}>Service Charge</Text>
-                  <Text style={styles.feeValue}>2%</Text>
-                </View>
-                <View style={styles.feeItem}>
-                  <Text style={styles.feeLabel}>Additional Fee</Text>
-                  <Text style={styles.feeValue}>₦100</Text>
-                </View>
-              </View>
-
-              <View style={styles.feeNote}>
-                <Text style={styles.feeNoteText}>
-                  Additional ₦100 fee applies to transactions above ₦10,000
-                </Text>
-              </View>
-
-              {amount && parseFloat(amount) > 0 && (
-                <View style={styles.exampleCalculation}>
-                  <Text style={styles.exampleTitle}>
-                    For ₦{parseFloat(amount).toLocaleString()}:
-                  </Text>
-                  <Text style={styles.exampleText}>
-                    Service charge: ₦
-                    {(parseFloat(amount) * 0.02).toLocaleString()}
-                  </Text>
-                  {parseFloat(amount) > 10000 && (
-                    <Text style={styles.exampleText}>Additional fee: ₦100</Text>
-                  )}
-                  <Text style={styles.exampleTotal}>
-                    Total fee: ₦{calculateFee(amount).toLocaleString()}
-                  </Text>
-                </View>
-              )}
-            </View>
-
-            <TouchableOpacity
-              style={styles.modalButton}
-              onPress={() => setShowFeeModal(false)}
-            >
-              <Text style={styles.modalButtonText}>Got it</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </SafeAreaView>
   );
 };
@@ -999,9 +751,6 @@ const styles = StyleSheet.create({
     color: "#333",
     padding: 0,
   },
-  feeIcon: {
-    padding: 4,
-  },
   quickAmountContainer: {
     marginTop: 8,
   },
@@ -1037,66 +786,12 @@ const styles = StyleSheet.create({
   quickAmountButtonTextActive: {
     color: "#FFFFFF",
   },
-  feeBreakdown: {
-    marginTop: 16,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: "#E9ECEF",
-  },
-  feeRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 8,
-  },
-  feeLabel: {
-    fontSize: 14,
-    color: "#6C757D",
-  },
-  feeValue: {
-    fontSize: 14,
-    color: "#333",
-    fontWeight: "500",
-  },
-  totalRow: {
-    borderTopWidth: 1,
-    borderTopColor: "#E9ECEF",
-    paddingTop: 8,
-    marginTop: 8,
-  },
-  totalLabel: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#333",
-  },
-  totalValue: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "green",
-  },
-  feeInfoCard: {
-    backgroundColor: "#E3F2FD",
-    marginHorizontal: 20,
-    marginBottom: 20,
-    borderRadius: 12,
-    padding: 16,
-    borderLeftWidth: 4,
-    borderLeftColor: "green",
-  },
-  feeInfoHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  feeInfoTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "green",
-    marginLeft: 8,
-  },
-  feeInfoText: {
+  depositFeeNote: {
     fontSize: 13,
-    color: "#1565C0",
-    lineHeight: 18,
+    color: "#6C757D",
+    textAlign: "center",
+    marginHorizontal: 20,
+    marginBottom: 12,
   },
   fundButton: {
     backgroundColor: "green",
@@ -1292,108 +987,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "rgba(255, 255, 255, 0.9)",
     zIndex: 10,
-  },
-
-  // Modal Styles
-  modalOverlay: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-  },
-  modalContent: {
-    width: "85%",
-    backgroundColor: "#FFF",
-    borderRadius: 16,
-    padding: 0,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.25,
-    shadowRadius: 20,
-    elevation: 10,
-  },
-  modalHeader: {
-    alignItems: "center",
-    paddingTop: 24,
-    paddingBottom: 16,
-  },
-  modalIconContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: "#E3F2FD",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: "#333",
-  },
-  modalBody: {
-    width: "100%",
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-  },
-  feeItem: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 12,
-    backgroundColor: "#F8F9FA",
-    borderRadius: 8,
-    marginHorizontal: 4,
-  },
-  feeNote: {
-    backgroundColor: "#FFF3CD",
-    padding: 12,
-    borderRadius: 8,
-    borderLeftWidth: 3,
-    borderLeftColor: "#FFC107",
-    marginTop: 16,
-  },
-  feeNoteText: {
-    fontSize: 12,
-    color: "#856404",
-    lineHeight: 16,
-  },
-  exampleCalculation: {
-    marginTop: 16,
-    padding: 12,
-    backgroundColor: "#F8F9FA",
-    borderRadius: 8,
-  },
-  exampleTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#333",
-    marginBottom: 8,
-  },
-  exampleText: {
-    fontSize: 12,
-    color: "#6C757D",
-    marginBottom: 4,
-  },
-  exampleTotal: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "green",
-    marginTop: 4,
-  },
-  modalButton: {
-    backgroundColor: "green",
-    paddingHorizontal: 32,
-    paddingVertical: 12,
-    borderRadius: 8,
-    marginBottom: 24,
-    minWidth: 120,
-  },
-  modalButtonText: {
-    color: "#FFF",
-    fontSize: 16,
-    fontWeight: "600",
-    textAlign: "center",
   },
 });
 
