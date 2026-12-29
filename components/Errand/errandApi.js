@@ -39,7 +39,7 @@ export const EVENT_LABELS = {
   accept: "Runner accepted",
   release: "Runner handed it back",
   start: "Runner on the way",
-  purchase_submitted: "Receipt submitted",
+  purchase_submitted: "Purchase submitted",
   purchase_approved: "Extra cost approved",
   purchase_rejected: "Extra cost declined",
   pickup: "Items collected",

@@ -10,10 +10,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const earning = (errand) => money(kobo(errand.amounts?.runnerEarningKobo));
 
-// The runner's steps, in order. Shopping has an extra receipt step.
+// The runner's steps, in order. Shopping has an extra purchase-total step.
 const stepsFor = (errand) =>
   errand.type === "shopping"
-    ? ["Accepted", "Head to the shop", "Buy items and submit receipt", "Items collected", "Delivered"]
+    ? ["Accepted", "Head to the shop", "Buy items and submit total", "Items collected", "Delivered"]
     : ["Accepted", "Head to pickup", "Item collected", "Delivered"];
 
 const stepIndex = (errand) => {
@@ -45,7 +45,7 @@ const PurchaseForm = ({ errand, onDone }) => {
   const pick = async (camera) => {
     const options = { mediaTypes: ["images"], quality: 0.6 };
     const permission = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) { Alert.alert("Permission needed", "Allow access so you can attach the receipt."); return; }
+    if (!permission.granted) { Alert.alert("Permission needed", "Allow access to attach a receipt if you have one."); return; }
     const result = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
     if (!result.canceled && result.assets?.[0]) setPhoto(result.assets[0]);
   };
@@ -53,34 +53,34 @@ const PurchaseForm = ({ errand, onDone }) => {
   const submit = () => {
     const value = Number(amount);
     if (!amount || Number.isNaN(value) || value < 0) { Alert.alert("Enter the total", "Type the total you paid for the items."); return; }
-    if (!photo) { Alert.alert("Add the receipt", "Take a photo of the receipt."); return; }
     const form = new FormData();
     form.append("actualItemsCost", String(value));
     if (note.trim()) form.append("note", note.trim());
-    form.append("receipt", { uri: photo.uri, name: photo.fileName || "receipt.jpg", type: photo.mimeType || "image/jpeg" });
+    if (photo) form.append("receipt", { uri: photo.uri, name: photo.fileName || "receipt.jpg", type: photo.mimeType || "image/jpeg" });
     action.mutate({ path: `/${errand._id}/purchase`, formData: form }, {
       onSuccess: () => {
         onDone?.();
-        Alert.alert(value > estimate ? "Waiting for the customer" : "Receipt submitted", value > estimate ? `That's ${money(value - estimate)} over the estimate. The customer has to approve it before you continue.` : "You can now mark the items as collected.");
+        Alert.alert(value > estimate ? "Waiting for the customer" : "Purchase submitted", value > estimate ? `That's ${money(value - estimate)} over the estimate. The customer has to approve it before you continue.` : "You can now mark the items as collected.");
       },
-      onError: (err) => Alert.alert("Couldn't submit receipt", err.message),
+      onError: (err) => Alert.alert("Couldn't submit purchase", err.message),
     });
   };
 
   return (
     <View style={styles.attentionCard}>
       <Text style={styles.detailSectionTitle}>Submit purchase</Text>
-      <Text style={[styles.bodyCopy, { marginTop: 0, marginBottom: 12 }]}>Customer's estimate: {money(estimate)}. If you spend more, they must approve the difference. Never go over without approval.</Text>
+      <Text style={[styles.bodyCopy, { marginTop: 0, marginBottom: 12 }]}>Customer's estimate: {money(estimate)}. Enter what you paid. A receipt photo is optional. If you spend more, the customer must approve the difference.</Text>
       <Text style={styles.fieldLabel}>TOTAL PAID FOR ITEMS (₦)</Text>
       <TextInput value={amount} onChangeText={(v) => setAmount(v.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" style={[styles.input, { marginBottom: 12 }]} placeholder={String(estimate)} placeholderTextColor="#A1ADA6" />
       <Text style={styles.fieldLabel}>NOTE (OPTIONAL)</Text>
       <TextInput value={note} onChangeText={setNote} style={[styles.input, { marginBottom: 12 }]} placeholder="e.g. Brand X was out, bought Brand Y" placeholderTextColor="#A1ADA6" />
+      <Text style={styles.fieldLabel}>RECEIPT PHOTO (OPTIONAL)</Text>
       {photo ? <Image source={{ uri: photo.uri }} style={[styles.receiptImage, { marginBottom: 12 }]} /> : null}
       <View style={[styles.buttonRow, { marginBottom: 12 }]}>
         <SecondaryButton label="Take photo" icon="camera-outline" onPress={() => pick(true)} />
         <SecondaryButton label="From gallery" icon="image-outline" onPress={() => pick(false)} />
       </View>
-      <PrimaryButton label="Submit receipt" icon="upload" onPress={submit} loading={action.isPending} />
+      <PrimaryButton label="Submit item total" icon="upload" onPress={submit} loading={action.isPending} />
     </View>
   );
 };
@@ -122,7 +122,7 @@ const RunnerDetail = ({ errand, mode, onBack }) => {
   if (isMine && errand.status === "en_route") {
     if (errand.type === "pickup") primary = { icon: "package-variant", label: "I've collected the item", onPress: () => confirm("Collected the item?", "Only confirm once you have it with you.", "Collected", () => run("/pickup")) };
     else if (["not_required", "approved"].includes(purchaseStatus)) primary = { icon: "package-variant", label: "I have the items", onPress: () => confirm("Got the items?", "Only confirm once you have everything with you.", "I have them", () => run("/pickup")) };
-    else if (!purchaseStatus && !showPurchase) primary = { icon: "receipt", label: "Submit receipt & total", onPress: () => setShowPurchase(true) };
+    else if (!purchaseStatus && !showPurchase) primary = { icon: "receipt", label: "Submit item total", onPress: () => setShowPurchase(true) };
   }
   if (isMine && errand.status === "picked_up") primary = { icon: "home-import-outline", label: "Mark as delivered", onPress: () => confirm("Delivered?", "Only mark delivered once the customer has the items.", "Delivered", () => run("/deliver")) };
 
