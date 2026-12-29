@@ -281,11 +281,15 @@ const RunnerErrands = () => {
               </View>
               <View style={styles.earnGrid}>
                 <View style={styles.earnTile}><Text style={styles.summaryLabel}>Completed</Text><Text style={styles.earnTileValue}>{e?.completed ?? 0}</Text></View>
-                <View style={styles.earnTile}><Text style={styles.summaryLabel}>Total earned</Text><Text style={styles.earnTileValue}>{money(e?.earnings)}</Text></View>
+                <View style={styles.earnTile}><Text style={styles.summaryLabel}>Runner earnings</Text><Text style={styles.earnTileValue}>{money(e?.earnings)}</Text></View>
               </View>
               <View style={styles.earnGrid}>
                 <View style={styles.earnTile}><Text style={styles.summaryLabel}>Items paid back</Text><Text style={styles.earnTileValue}>{money(e?.reimbursements)}</Text></View>
                 <View style={styles.earnTile}><Text style={styles.summaryLabel}>Already paid</Text><Text style={styles.earnTileValue}>{money(e?.paid)}</Text></View>
+              </View>
+              <View style={styles.earnGrid}>
+                <View style={styles.earnTile}><Text style={styles.summaryLabel}>Total from errands</Text><Text style={styles.earnTileValue}>{money((e?.reimbursements || 0) + (e?.earnings || 0))}</Text></View>
+                <View style={styles.earnTile}><Text style={styles.summaryLabel}>Still owed</Text><Text style={styles.earnTileValue}>{money(e?.owed)}</Text></View>
               </View>
             </>
           )
