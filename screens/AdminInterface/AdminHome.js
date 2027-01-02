@@ -165,6 +165,11 @@ export default function AdminHome() {
     // },
   ];
 
+  // Level 4/5 admins are locked to the admin side of their own estate.
+  const visibleQuickActions = get_user_profile_data?.adminSideLocked
+    ? quickActions.filter((item) => item.screen !== "AdminMyclan")
+    : quickActions;
+
   // Loading state
   if (profileLoading || clanLoading) {
     return (
@@ -358,7 +363,7 @@ export default function AdminHome() {
             </View>
 
             <View style={styles.quickActionsGrid}>
-              {quickActions.map((item) => (
+              {visibleQuickActions.map((item) => (
                 <TouchableOpacity
                   key={item.id}
                   style={styles.quickActionItem}
